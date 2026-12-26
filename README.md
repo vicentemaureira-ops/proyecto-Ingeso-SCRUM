@@ -15,8 +15,10 @@ Para instalar el software debe seguir las siguientes instrucciones:
 4. Abrir Visual Studio Code, dar clic en "File" y en "Open Folder". Seleccionar la carpeta descomprimida del repositorio.
 5. Hacer clic derecho en el explorador de carpetas de Visual Studio Code y "Open in Integrated Terminal".
 6. Ejecutar los siguientes comandos para instalar Streamlit:
-    a. 
-7. Finalmente ejecutar el Software con el comando: streamlit run
+    a. python -m venv venv
+    b. venv\Scripts\activate     (para windows)
+    c. pip install streamlit
+7. Finalmente ejecutar el Software con el comando: streamlit run app.py
 
 
 ## Definition of Done
