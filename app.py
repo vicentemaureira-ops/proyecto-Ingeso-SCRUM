@@ -1,3 +1,5 @@
+"""Punto de entrada de la aplicación web de control de acceso."""
+
 ######################################################################
 #############################  LIBRERIAS  ############################
 ######################################################################
@@ -7,26 +9,26 @@ import streamlit as st
 from src.backend.controlador import PersonaController
 from src.backend.modelo import PersonaRepositorio
 from src.simuladorCredencial import LectorSimulado
-from src.frontend.vista import VistaPersonas
+from src.frontend.vista import EstadoMenu, VistaPersonas, VistaPrincipal
 
 
-######################################################################
-#############################  INSTANCIAS  ###########################
-######################################################################
+def main() -> None:
+    """Inicializa el estado de sesión y renderiza la vista principal."""
+    if "estado_menu" not in st.session_state:
+        st.session_state["estado_menu"] = EstadoMenu()
 
-lector = LectorSimulado("04A1B2C3")  # usar None para probar los 10 segundos
-#Esta variable es la única que se tiene que cambiar en el futuro cuando se tenga
-#El sensor físico. Todo lo demás se mantiene.
+    #################################################################################
+    lector = LectorSimulado(None)  # usar None para probar los 10 segundos
+    #Esta variable es la única que se tiene que cambiar en el futuro cuando se tenga
+    #El sensor físico. Todo lo demás se mantiene.
+    #################################################################################
 
-controlador = PersonaController(PersonaRepositorio(), lector)
-vista = VistaPersonas(controlador)
+    controlador = PersonaController(PersonaRepositorio(), lector)
+    vista_personas = VistaPersonas(controlador)
 
-if st.session_state.get("pantalla", "menu") == "menu":
-    st.title("Menú principal")
-    if "mensaje" in st.session_state:
-        st.info(st.session_state.pop("mensaje"))
-    if st.button("Agregar credencial"):
-        st.session_state["pantalla"] = "agregar"
-        st.rerun()
-else:
-    vista.mostrar()
+    vista = VistaPrincipal(st.session_state["estado_menu"], vista_personas)
+    vista.renderizar()
+
+
+if __name__ == "__main__":
+    main()
