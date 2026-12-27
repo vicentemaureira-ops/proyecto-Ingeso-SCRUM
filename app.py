@@ -1,8 +1,15 @@
 """Punto de entrada de la aplicación web de control de acceso."""
 
+######################################################################
+#############################  LIBRERIAS  ############################
+######################################################################
+
 import streamlit as st
 
-from src.frontend.vista import EstadoMenu, VistaPrincipal
+from src.backend.controlador import PersonaController
+from src.backend.modelo import PersonaRepositorio
+from src.simuladorCredencial import LectorSimulado
+from src.frontend.vista import EstadoMenu, VistaPersonas, VistaPrincipal
 
 
 def main() -> None:
@@ -10,7 +17,16 @@ def main() -> None:
     if "estado_menu" not in st.session_state:
         st.session_state["estado_menu"] = EstadoMenu()
 
-    vista = VistaPrincipal(st.session_state["estado_menu"])
+    #################################################################################
+    lector = LectorSimulado(None)  # usar None para probar los 10 segundos
+    #Esta variable es la única que se tiene que cambiar en el futuro cuando se tenga
+    #El sensor físico. Todo lo demás se mantiene.
+    #################################################################################
+
+    controlador = PersonaController(PersonaRepositorio(), lector)
+    vista_personas = VistaPersonas(controlador)
+
+    vista = VistaPrincipal(st.session_state["estado_menu"], vista_personas)
     vista.renderizar()
 
 

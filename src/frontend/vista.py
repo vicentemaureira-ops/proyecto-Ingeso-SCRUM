@@ -4,10 +4,21 @@ Implementa el menú de trabajo de la encargada y los mensajes de estado
 asociados a la lectura de credenciales (HU-06 / RF-02).
 """
 
+######################################################################
+#############################  LIBRERIAS  ############################
+######################################################################
+
 from enum import Enum
 from typing import Optional, Tuple
 
 import streamlit as st
+
+
+######################################################################
+#########################  VARIABLES GLOBALES  #######################
+######################################################################
+
+CARGOS = ["Académico", "Profesor por hora", "Ayudante"]
 
 OPCIONES_MENU: Tuple[str, ...] = (
     "Ver registros",
@@ -16,6 +27,72 @@ OPCIONES_MENU: Tuple[str, ...] = (
 )
 MENSAJE_CREDENCIAL_INVALIDA: str = "Credencial no válida"
 MENSAJE_ESPERA: str = "Acerque una credencial al lector para comenzar."
+
+
+######################################################################
+###############################  CLASES  #############################
+######################################################################
+
+"""
+Función: Crea una pantalla para agregar una credencial nueva (solicitando los datos).
+"""
+class VistaPersonas:
+    """Atributo: Un objeto Controlador para hacer uso de él (Asociación)"""
+    def __init__(self, controlador):
+        self._controlador = controlador
+
+    """
+    Método 1: Agrega un botón para agregar una nueva credencial.
+    """
+    def mostrar(self) -> None:
+        st.header("Agregar credencial")
+        if "id_nuevo" in st.session_state:
+            self._mostrar_formulario(st.session_state["id_nuevo"])
+        else:
+            self._esperar_credencial()
+
+    """ 
+    Método 2: Espera la detección de una credencial (por un tiempo máximo de 10 segundos)
+    Salida: None si no se acercó ninguna credencial, una ID si se acercó y detectó una credencial
+    """
+    def _esperar_credencial(self) -> None:
+        with st.spinner("Acerque la credencial al sensor (10 segundos)..."):
+            id_credencial = self._controlador.esperar_credencial()
+
+        if id_credencial is None:
+            self._volver_al_menu("No se registró ninguna credencial.")
+        elif self._controlador.esta_registrada(id_credencial):
+            self._volver_al_menu("Esta credencial ya está registrada.")
+        else:
+            st.session_state["id_nuevo"] = id_credencial
+            st.rerun()
+
+    """
+    Método 3: Despliega un menú para rellenar los datos de la persona nueva
+    Entrada: La ID de la credencial de la persona nueva.
+    """
+    def _mostrar_formulario(self, id_credencial: str) -> None:
+        with st.form("datos_persona"):
+            nombre = st.text_input("Nombre completo")
+            cargo = st.selectbox("Cargo", CARGOS)
+            correo = st.text_input("Correo")
+            guardar = st.form_submit_button("Guardar")
+
+        if guardar:
+            if self._controlador.agregar_persona(id_credencial, nombre, cargo, correo):
+                self._volver_al_menu("Credencial agregada correctamente.")
+            else:
+                st.error("Complete todos los campos.")
+
+    """
+    Método 4: Volver al menú principal.
+    Entrada: Aviso que indica la razón por la cual se volvió al menú principal
+    """
+    def _volver_al_menu(self, mensaje: str) -> None:
+        st.session_state.pop("id_nuevo", None)
+        st.session_state["mensaje"] = mensaje
+        st.session_state["pantalla"] = "menu"
+        st.rerun()
 
 
 class EstadoLectura(Enum):
@@ -115,13 +192,26 @@ class EstadoMenu:
 class VistaPrincipal:
     """Interfaz web principal en Streamlit para el encargado del sector."""
 
-    def __init__(self, estado: EstadoMenu) -> None:
+    def __init__(
+        self,
+        estado: EstadoMenu,
+        vista_personas: Optional[VistaPersonas] = None,
+    ) -> None:
         """Inicializa la vista con una instancia del estado del menú.
 
         Args:
             estado (EstadoMenu): Gestor de estado compartido en la sesión.
+            vista_personas (Optional[VistaPersonas]): Pantalla de HU-01.
         """
         self.estado: EstadoMenu = estado
+        self.vista_personas: Optional[VistaPersonas] = vista_personas
+
+    def _recibir_aviso(self) -> None:
+        """Cierra la pantalla de HU-01 y muestra una vez el aviso que dejó."""
+        if st.session_state.pop("pantalla", None) == "menu":
+            self.estado.vista_activa = None
+        if "mensaje" in st.session_state:
+            st.info(st.session_state.pop("mensaje"))
 
     def mostrar_mensaje(self) -> None:
         """Despliega en pantalla el mensaje actual con formato claro."""
@@ -146,6 +236,8 @@ class VistaPrincipal:
 
         with col_add:
             if st.button("Agregar credencial", use_container_width=True):
+                # Descarta una credencial leída antes y no guardada.
+                st.session_state.pop("id_nuevo", None)
                 self.estado.seleccionar_opcion("Agregar credencial")
 
         with col_prest:
@@ -163,40 +255,14 @@ class VistaPrincipal:
         if self.estado.vista_activa == "Ver registros":
             st.info("Sección 'Ver registros' lista para integrar HU-04.")
         elif self.estado.vista_activa == "Agregar credencial":
-            st.info("Sección 'Agregar credencial' lista para integrar HU-01.")
+            if self.vista_personas is not None:
+                self.vista_personas.mostrar()
         elif self.estado.vista_activa == "Préstamo":
             persona: str = self.estado.usuario_activo or "usuario registrado"
             st.info(
                 f"Sección 'Préstamo' habilitada para {persona} "
                 "(lista para integrar HU-07)."
             )
-
-    def mostrar_simulador_lectura(self) -> None:
-        """Ofrece botones de prueba mientras se integra el lector PN532."""
-        with st.expander("Simular lectura de credencial (pruebas Sprint 1)"):
-            col_ok, col_no, col_err = st.columns(3)
-
-            with col_ok:
-                if st.button("Credencial registrada", use_container_width=True):
-                    self.estado.registrar_resultado_lectura(
-                        EstadoLectura.VALIDA,
-                        "Profesor Ejemplo",
-                    )
-                    st.rerun()
-
-            with col_no:
-                if st.button("No registrada", use_container_width=True):
-                    self.estado.registrar_resultado_lectura(
-                        EstadoLectura.NO_REGISTRADA,
-                    )
-                    st.rerun()
-
-            with col_err:
-                if st.button("Fallo de lectura", use_container_width=True):
-                    self.estado.registrar_resultado_lectura(
-                        EstadoLectura.FALLO_LECTURA,
-                    )
-                    st.rerun()
 
     def renderizar(self) -> None:
         """Construye y despliega la página principal completa."""
@@ -206,8 +272,7 @@ class VistaPrincipal:
         )
         st.title("Control de Acceso - Sector de Procesos")
         self.mostrar_mensaje()
+        self._recibir_aviso()
         st.divider()
         self.mostrar_menu()
         self.mostrar_panel_activo()
-        st.divider()
-        self.mostrar_simulador_lectura()
