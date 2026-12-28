@@ -29,3 +29,6 @@ class LectorSimulado:
         if self._id_credencial is None:
             time.sleep(segundos)
         return self._id_credencial
+
+    def leer_si_hay(self):
+        return None

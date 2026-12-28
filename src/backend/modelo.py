@@ -3,6 +3,16 @@
 ######################################################################
 
 import sqlite3
+from datetime import datetime
+
+
+######################################################################
+#########################  VARIABLES GLOBALES  #######################
+######################################################################
+
+# Nombres oficiales de las bases de datos del proyecto
+RUTA_BD_PERSONAS = "acceso.db"
+RUTA_BD_ASISTENCIA = "asistencia.db"
 
 
 ######################################################################
@@ -69,7 +79,7 @@ class PersonaRepositorio:
             conexion.close()
 
     """
-    Función: Agregar a una persona a la base de datos.
+    Método 2: Agregar a una persona a la base de datos.
     Entrada: Un objeto persona.
     Salida: None.
     """
@@ -80,7 +90,7 @@ class PersonaRepositorio:
         )
 
     """
-    Función: Busca a la persona asociada a la ID ingresada.
+    Método 3: Busca a la persona asociada a la ID ingresada.
     Entrada: ID de la credencial de la persona a buscar.
     Salida: Si existe -> objeto Persona, si no existe -> None.
     """
@@ -91,3 +101,67 @@ class PersonaRepositorio:
             (id_credencial,),
         )
         return Persona(*filas[0]) if filas else None
+
+
+"""
+Función: Representa un registro individual de asistencia cuando una persona pasa su credencial.
+"""
+class RegistroAsistencia:
+    def __init__(self, nombre_completo: str, cargo: str, correo: str, fecha_hora: str = None):
+        self.nombre_completo = nombre_completo
+        self.cargo = cargo
+        self.correo = correo
+        # Si no se entrega fecha_hora, toma automáticamente la fecha y hora actual
+        if fecha_hora is None:
+            self.fecha_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        else:
+            self.fecha_hora = fecha_hora
+
+
+"""
+Función: Encargada del archivo donde se guardan las asistencias (base de datos asistencia.db).
+"""
+class AsistenciaRepositorio:
+    def __init__(self, ruta_bd: str = RUTA_BD_ASISTENCIA):
+        self._ruta_bd = ruta_bd
+        self._ejecutar(
+            "CREATE TABLE IF NOT EXISTS asistencia ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "nombre_completo TEXT, "
+            "cargo TEXT, "
+            "correo TEXT, "
+            "fecha_hora TEXT)"
+        )
+
+    def _ejecutar(self, sql: str, datos: tuple = ()) -> list:
+        conexion = sqlite3.connect(self._ruta_bd)
+        try:
+            filas = conexion.execute(sql, datos).fetchall()
+            conexion.commit()
+            return filas
+        finally:
+            conexion.close()
+
+
+    """
+    Función: Guarda un nuevo registro de asistencia en la base de datos asistencia.db.
+    """
+    def guardar(self, registro: RegistroAsistencia) -> None:
+        self._ejecutar(
+            "INSERT INTO asistencia (nombre_completo, cargo, correo, fecha_hora) "
+            "VALUES (?, ?, ?, ?)",
+            (registro.nombre_completo, registro.cargo, registro.correo, registro.fecha_hora),
+        )
+
+    """
+    Función: Devuelve todos los registros de asistencia (del más reciente al más antiguo).
+    """
+    def obtener_todos(self) -> list:
+        filas = self._ejecutar(
+            "SELECT nombre_completo, cargo, correo, fecha_hora "
+            "FROM asistencia ORDER BY id DESC"
+        )
+        registros = []
+        for fila in filas:
+            registros.append(RegistroAsistencia(*fila))
+        return registros
