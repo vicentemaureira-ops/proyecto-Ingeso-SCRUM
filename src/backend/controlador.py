@@ -1,54 +1,62 @@
-######################################################################
-#############################  LIBRERIAS  ############################
-######################################################################
+from src.backend.modelo import (
+    AsistenciaRepositorio,
+    Persona,
+    RegistroAsistencia,
+)
 
-from src.backend.modelo import Persona
 
-
-######################################################################
-###############################  CLASES  #############################
-######################################################################
-
-"""
-Función: Aplica las reglas para agregar credenciales y conecta la vista con el modelo.
-"""
 class PersonaController:
-    SEGUNDOS_ESPERA = 10    #Segundos
+    SEGUNDOS_ESPERA = 10    # Segundos
 
-    """
-    Atributo 1: Un objeto PersonaRepositorio para trabajar con los datos de una persona (Agregación).
-    Atributo 2: Un método para leer una id.
-    """
-    def __init__(self, repositorio, lector):
+    def __init__(self, repositorio, lector, repo_asistencia=None):
         self._repositorio = repositorio
         self._lector = lector
+        # Si no se pasa un repositorio de asistencia (ej. en tests antiguos), crea uno por defecto
+        if repo_asistencia is None:
+            self._repo_asistencia = AsistenciaRepositorio()
+        else:
+            self._repo_asistencia = repo_asistencia
 
-    """
-    Método 1: Espera a leer una credencial.
-    Salida: None si no se lee ninguna credencial, un string si se lee e identifica una.
-    """
     def esperar_credencial(self) -> str | None:
         return self._lector.leer_id(self.SEGUNDOS_ESPERA)
 
-    """
-    Método 2: Verifica si una nueva credencial ya estaba registrada o no.
-    Entrada: La ID de una credencial
-    Salida: True si la credencial ya estaba registrada, False si no.
-    """
     def esta_registrada(self, id_credencial: str) -> bool:
         return self._repositorio.buscar_por_id(id_credencial) is not None
 
-    """
-    Método 3: Sirve para registrar a una nueva persona solo si es que cumple con las reglas (ID no repetida y campos no vacios)
-    Entrada 1: ID recibida de la credencial.
-    Entrada 2: Nombre de la persona a agregar
-    Entrada 3: Cargo de la persona a agregar
-    Entrada 4: Correo usach de la persona a agregar
-    Salida: True si la persona fue registrada con éxito, False si ya estaba registrada o faltan datos.
-    """
     def agregar_persona(self, id_credencial: str, nombre: str, cargo: str, correo: str) -> bool:
         persona = Persona(id_credencial, nombre, cargo, correo)
         if not persona.es_valida() or self.esta_registrada(id_credencial):
             return False
         self._repositorio.guardar(persona)
         return True
+
+    """
+    Método 4: Revisa si se acercó una credencial para registrar asistencia.
+    Salidas posibles:
+      - None: no se acercó ninguna credencial.
+      - False: se acercó una credencial, pero NO está registrada en acceso.db.
+      - Persona: estaba registrada y su asistencia ya quedó guardada en asistencia.db.
+    """
+    def registrar_asistencia_si_hay_lectura(self):
+        id_credencial = self._lector.leer_si_hay()
+        if id_credencial is None:
+            return None
+
+        persona = self._repositorio.buscar_por_id(id_credencial)
+        if persona is None:
+            return False
+
+        registro = RegistroAsistencia(
+            persona.nombre_completo,
+            persona.cargo,
+            persona.correo,
+        )
+        self._repo_asistencia.guardar(registro)
+        return persona
+
+    """
+    Método 5: Entrega la lista completa de asistencias guardadas en asistencia.db.
+    (Este es el método que puede usar la vista de "Ver registros").
+    """
+    def obtener_asistencias(self) -> list:
+        return self._repo_asistencia.obtener_todos()

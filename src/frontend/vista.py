@@ -25,7 +25,7 @@ OPCIONES_MENU: Tuple[str, ...] = (
     "Agregar credencial",
     "Préstamo",
 )
-MENSAJE_CREDENCIAL_INVALIDA: str = "Credencial no válida"
+MENSAJE_CREDENCIAL_INVALIDA: str = "Credencial no válida/registrada"
 MENSAJE_ESPERA: str = "Acerque una credencial al lector para comenzar."
 
 
@@ -196,6 +196,7 @@ class VistaPrincipal:
         self,
         estado: EstadoMenu,
         vista_personas: Optional[VistaPersonas] = None,
+        controlador=None,
     ) -> None:
         """Inicializa la vista con una instancia del estado del menú.
 
@@ -205,6 +206,7 @@ class VistaPrincipal:
         """
         self.estado: EstadoMenu = estado
         self.vista_personas: Optional[VistaPersonas] = vista_personas
+        self.controlador = controlador
 
     def _recibir_aviso(self) -> None:
         """Cierra la pantalla de HU-01 y muestra una vez el aviso que dejó."""
@@ -264,6 +266,29 @@ class VistaPrincipal:
                 "(lista para integrar HU-07)."
             )
 
+    def _escuchar_asistencia(self) -> None:
+        """Revisa el lector cada 1 segundo sin bloquear los botones de la pantalla."""
+        @st.fragment(run_every=1)
+        def revisar_sensor():
+            if self.controlador is None:
+                return
+
+            resultado = self.controlador.registrar_asistencia_si_hay_lectura()
+
+            if resultado is None:
+                return  # Nadie acercó una credencial
+            elif resultado is False:
+                self.estado.registrar_resultado_lectura(EstadoLectura.NO_REGISTRADA)
+                st.rerun(scope="app")
+            else:
+                self.estado.registrar_resultado_lectura(
+                    EstadoLectura.VALIDA,
+                    resultado.nombre_completo,
+                )
+                st.rerun(scope="app")
+
+        revisar_sensor()
+
     def renderizar(self) -> None:
         """Construye y despliega la página principal completa."""
         st.set_page_config(
@@ -276,3 +301,8 @@ class VistaPrincipal:
         st.divider()
         self.mostrar_menu()
         self.mostrar_panel_activo()
+
+        # Escucha tarjetas en el menú principal, en "Ver registros" y en "Préstamo",
+        # pero se apaga al entrar a "Agregar credencial" para no interferir.
+        if self.estado.vista_activa != "Agregar credencial":
+            self._escuchar_asistencia()

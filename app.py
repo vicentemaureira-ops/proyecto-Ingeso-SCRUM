@@ -7,10 +7,15 @@
 import streamlit as st
 
 from src.backend.controlador import PersonaController
-from src.backend.modelo import PersonaRepositorio
-from src.simuladorCredencial import LectorSimulado
+from src.backend.modelo import PersonaRepositorio, AsistenciaRepositorio
+from src.simuladorCredencial import LectorSimulado  #Simulación de lector
+from src.lectorArduino import LectorArduino         #Lector físico real
 from src.frontend.vista import EstadoMenu, VistaPersonas, VistaPrincipal
 
+
+@st.cache_resource
+def obtener_lector():
+    return LectorArduino("COM3")    #Verificar el puerto al que está conectado Arduino.
 
 def main() -> None:
     """Inicializa el estado de sesión y renderiza la vista principal."""
@@ -18,15 +23,22 @@ def main() -> None:
         st.session_state["estado_menu"] = EstadoMenu()
 
     #################################################################################
-    lector = LectorSimulado(None)  # usar None para probar los 10 segundos
-    #Esta variable es la única que se tiene que cambiar en el futuro cuando se tenga
-    #El sensor físico. Todo lo demás se mantiene.
+    lector = LectorSimulado(None)  #Escribir un str para probar lectura de ID. Usar None para probar los 10 segundos de timeout.
+    #Cuando se tenga el sensor físico listo se debe comentar la línea de arriba y descomentar la de abajo.
+    #lector = obtener_lector()
     #################################################################################
 
-    controlador = PersonaController(PersonaRepositorio(), lector)
+    repo_personas = PersonaRepositorio()
+    repo_asistencia = AsistenciaRepositorio()
+
+    controlador = PersonaController(repo_personas, lector, repo_asistencia)
     vista_personas = VistaPersonas(controlador)
 
-    vista = VistaPrincipal(st.session_state["estado_menu"], vista_personas)
+    vista = VistaPrincipal(
+        st.session_state["estado_menu"],
+        vista_personas,
+        controlador,
+    )
     vista.renderizar()
 
 
