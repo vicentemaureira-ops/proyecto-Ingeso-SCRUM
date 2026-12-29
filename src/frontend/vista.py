@@ -8,6 +8,8 @@ asociados a la lectura de credenciales (HU-06 / RF-02).
 #############################  LIBRERIAS  ############################
 ######################################################################
 
+from calendar import monthrange #agregamos cuantos dias tiene un mes y date para dar la fecha de hoy.
+from datetime import date
 from enum import Enum
 from typing import Optional, Tuple
 
@@ -19,6 +21,7 @@ import streamlit as st
 ######################################################################
 
 CARGOS = ["Académico", "Profesor por hora", "Ayudante"]
+MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio","Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",]
 
 OPCIONES_MENU: Tuple[str, ...] = (
     "Ver registros",
@@ -93,6 +96,47 @@ class VistaPersonas:
         st.session_state["mensaje"] = mensaje
         st.session_state["pantalla"] = "menu"
         st.rerun()
+
+
+class VistaRegistros:
+    def __init__(self, controlador):
+        self._controlador = controlador
+
+    def mostrar(self) -> None:
+        st.header("Ver registros")
+
+        anio = st.number_input("Año", min_value=2000, max_value=2100, value=date.today().year)
+
+        opcion = st.selectbox("Mes", ["Todos", *MESES])
+        mes = None if opcion == "Todos" else MESES.index(opcion) + 1
+
+        cantidad = monthrange(anio, mes)[1] if mes is not None else 0
+        opcion = st.selectbox("Día", ["Todos", *range(1, cantidad + 1)], disabled=mes is None)
+        dia = None if opcion == "Todos" else opcion
+
+        nombre = st.text_input("Nombre")
+
+        opcion = st.selectbox("Cargo", ["Todos", *CARGOS])
+        cargo = None if opcion == "Todos" else opcion
+
+        registros = self._controlador.buscar(anio, mes, dia, nombre, cargo)
+        if not registros:
+            st.info("No hay registros para esta búsqueda.")
+            return
+
+        st.dataframe(
+            [
+                {
+                    "Nombre completo": registro.nombre_completo,
+                    "Cargo": registro.cargo,
+                    "Correo": registro.correo,
+                    "Fecha": registro.fecha_hora.split(" ")[0],
+                    "Hora": registro.fecha_hora.split(" ")[1],
+                }
+                for registro in registros
+            ],
+            hide_index=True,
+        )
 
 
 class EstadoLectura(Enum):
@@ -197,6 +241,7 @@ class VistaPrincipal:
         estado: EstadoMenu,
         vista_personas: Optional[VistaPersonas] = None,
         controlador=None,
+        vista_registros: Optional[VistaRegistros] = None,
     ) -> None:
         """Inicializa la vista con una instancia del estado del menú.
 
@@ -207,6 +252,7 @@ class VistaPrincipal:
         self.estado: EstadoMenu = estado
         self.vista_personas: Optional[VistaPersonas] = vista_personas
         self.controlador = controlador
+        self.vista_registros = vista_registros
 
     def _recibir_aviso(self) -> None:
         """Cierra la pantalla de HU-01 y muestra una vez el aviso que dejó."""
@@ -255,7 +301,8 @@ class VistaPrincipal:
     def mostrar_panel_activo(self) -> None:
         """Muestra la sección correspondiente a la opción seleccionada."""
         if self.estado.vista_activa == "Ver registros":
-            st.info("Sección 'Ver registros' lista para integrar HU-04.")
+            if self.vista_registros is not None:
+                self.vista_registros.mostrar()
         elif self.estado.vista_activa == "Agregar credencial":
             if self.vista_personas is not None:
                 self.vista_personas.mostrar()
