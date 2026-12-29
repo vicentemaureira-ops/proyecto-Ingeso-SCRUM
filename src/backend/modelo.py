@@ -165,3 +165,27 @@ class AsistenciaRepositorio:
         for fila in filas:
             registros.append(RegistroAsistencia(*fila))
         return registros
+
+    def buscar(self, anio: int, mes: int | None = None, dia: int | None = None, nombre: str = "", cargo: str | None = None) -> list[RegistroAsistencia]:
+        inicio = f"{anio}-"
+        if mes is not None:
+            inicio += f"{mes:02d}-"
+            if dia is not None:
+                inicio += f"{dia:02d}"
+
+        sql = (
+            "SELECT nombre_completo, cargo, correo, fecha_hora "
+            "FROM asistencia WHERE fecha_hora LIKE ?"
+        )
+        datos = [inicio + "%"]
+
+        if nombre:
+            sql += " AND nombre_completo LIKE ?"
+            datos.append(f"%{nombre}%")
+        if cargo is not None:
+            sql += " AND cargo = ?"
+            datos.append(cargo)
+
+        sql += " ORDER BY fecha_hora"
+        filas = self._ejecutar(sql, tuple(datos))
+        return [RegistroAsistencia(*fila) for fila in filas]

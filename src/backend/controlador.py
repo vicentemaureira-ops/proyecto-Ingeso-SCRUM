@@ -60,3 +60,13 @@ class PersonaController:
     """
     def obtener_asistencias(self) -> list:
         return self._repo_asistencia.obtener_todos()
+
+
+class RegistroController:
+    def __init__(self, repositorio):
+        self._repositorio = repositorio
+
+    def buscar(self, anio: int, mes: int | None = None, dia: int | None = None, nombre: str = "", cargo: str | None = None) -> list[RegistroAsistencia]:
+        if dia is not None and mes == None:
+            raise ValueError("Para buscar por día, elija también el mes.")
+        return self._repositorio.buscar(anio, mes, dia, nombre, cargo)
