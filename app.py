@@ -6,11 +6,13 @@
 
 import streamlit as st
 
-from src.backend.controlador import PersonaController
+from src.backend.controlador import PersonaController, RegistroController
 from src.backend.modelo import PersonaRepositorio, AsistenciaRepositorio
 from src.simuladorCredencial import LectorSimulado  #Simulación de lector
 from src.lectorArduino import LectorArduino         #Lector físico real
-from src.frontend.vista import EstadoMenu, VistaPersonas, VistaPrincipal
+from src.frontend.vista import EstadoMenu, VistaPersonas, VistaPrincipal, VistaRegistros
+
+
 
 
 @st.cache_resource
@@ -33,11 +35,15 @@ def main() -> None:
 
     controlador = PersonaController(repo_personas, lector, repo_asistencia)
     vista_personas = VistaPersonas(controlador)
+    vista_registros = VistaRegistros(RegistroController(repo_asistencia))
 
     vista = VistaPrincipal(
         st.session_state["estado_menu"],
         vista_personas,
         controlador,
+        vista_registros,
+
+
     )
     vista.renderizar()
 
