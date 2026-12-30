@@ -167,25 +167,33 @@ class AsistenciaRepositorio:
         return registros
 
     def buscar(self, anio: int, mes: int | None = None, dia: int | None = None, nombre: str = "", cargo: str | None = None) -> list[RegistroAsistencia]:
-        inicio = f"{anio}-"
+        """Busca en la tabla según los filtros seleccionados y devuelve los registros acordes
+        a los filtros establecidos, ordenados por fecha y hora de creación del registro.
+        """
+        # El :02d agrega un cero adelante, porque en la base marzo está como 03.
+        fecha_consultada = f"{anio}-"
         if mes is not None:
-            inicio += f"{mes:02d}-"
+            fecha_consultada += f"{mes:02d}-"
             if dia is not None:
-                inicio += f"{dia:02d}"
+                fecha_consultada += f"{dia:02d}"
 
-        sql = (
+        # Los ? evitan que lo escrito en los filtros se ejecute como código SQL.
+        consulta_sql = (
             "SELECT nombre_completo, cargo, correo, fecha_hora "
             "FROM asistencia WHERE fecha_hora LIKE ?"
         )
-        datos = [inicio + "%"]
+        datos_consultados = [fecha_consultada + "%"]
 
+        # Los % nos ayudan a que, al buscar con solo una parte del nombre, ya se encuentre el
+        # nombre buscado. Por ejemplo, busco "Cristóbal Calixto", pero ingreso solo "Cris" y ya
+        # me da el resultado que busco.
         if nombre:
-            sql += " AND nombre_completo LIKE ?"
-            datos.append(f"%{nombre}%")
+            consulta_sql += " AND nombre_completo LIKE ?"
+            datos_consultados.append(f"%{nombre}%")
         if cargo is not None:
-            sql += " AND cargo = ?"
-            datos.append(cargo)
+            consulta_sql += " AND cargo = ?"
+            datos_consultados.append(cargo)
 
-        sql += " ORDER BY fecha_hora"
-        filas = self._ejecutar(sql, tuple(datos))
+        consulta_sql += " ORDER BY fecha_hora"
+        filas = self._ejecutar(consulta_sql, tuple(datos_consultados))
         return [RegistroAsistencia(*fila) for fila in filas]

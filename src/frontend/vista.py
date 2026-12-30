@@ -8,8 +8,8 @@ asociados a la lectura de credenciales (HU-06 / RF-02).
 #############################  LIBRERIAS  ############################
 ######################################################################
 
-from calendar import monthrange #agregamos cuantos dias tiene un mes y date para dar la fecha de hoy.
-from datetime import date
+from calendar import monthrange  # Cuántos días tiene un mes.
+from datetime import date  # Para dar la fecha de hoy.
 from enum import Enum
 from typing import Optional, Tuple
 
@@ -99,41 +99,63 @@ class VistaPersonas:
 
 
 class VistaRegistros:
+    """Esta clase muestra los filtros y la tabla de los registros de ingresos hechos,
+    en la que se hace el llamado al controlador para hacer la búsqueda.
+    """
+
     def __init__(self, controlador):
         self._controlador = controlador
 
     def mostrar(self) -> None:
-        st.header("Ver registros")
+        """Este def nos muestra los puntos de los filtros. Después hace la tabla con lo
+        encontrado y, si no encuentra nada, hace un aviso. Esto depende del cambio de los
+        filtros. En pocas palabras, es toda la visual de los filtros y la tabla de búsqueda
+        del registro, exista un registro o no.
+        """
+        st.header("Ver Historial de Accesos/Registros")
 
         anio = st.number_input("Año", min_value=2000, max_value=2100, value=date.today().year)
 
-        opcion = st.selectbox("Mes", ["Todos", *MESES])
-        mes = None if opcion == "Todos" else MESES.index(opcion) + 1
+        # Esta parte del código es para la asignación de la elección dentro de los filtros: si
+        # mostrar todos los datos, en este caso del mes, o hacer un filtro acotado a solo uno
+        # de los 12 posibles, usando una lista y el index de los meses, donde la elección se
+        # hace por el nombre en la interfaz visual. Lo mismo es para los siguientes puntos de
+        # día y cargo, aunque nombre solo busca la compatibilidad con el string que tenga
+        # registrado. Se suma 1 porque el index parte en 0 y enero es el mes 1.
+        mes_seleccionado_filtro = st.selectbox("Mes", ["Todos", *MESES])
+        mes = None if mes_seleccionado_filtro == "Todos" else MESES.index(mes_seleccionado_filtro) + 1
 
-        cantidad = monthrange(anio, mes)[1] if mes is not None else 0
-        opcion = st.selectbox("Día", ["Todos", *range(1, cantidad + 1)], disabled=mes is None)
-        dia = None if opcion == "Todos" else opcion
+        # Usando monthrange, que es el calendario interno de Python, evitamos que se usen días
+        # inexistentes, como un 31 de febrero. Se calcula antes porque la lista de días
+        # necesita saber hasta qué número llegar. Si no se selecciona mes, disabled bloquea la
+        # opción de seleccionar día.
+        total_de_dias_mes = monthrange(anio, mes)[1] if mes is not None else 0
+        fecha_dia_seleccionado = st.selectbox("Día", ["Todos", *range(1, total_de_dias_mes + 1)], disabled=mes is None)
+        dia = None if fecha_dia_seleccionado == "Todos" else fecha_dia_seleccionado
 
         nombre = st.text_input("Nombre")
 
-        opcion = st.selectbox("Cargo", ["Todos", *CARGOS])
-        cargo = None if opcion == "Todos" else opcion
+        cargo_seleccionado_filtro = st.selectbox("Cargo", ["Todos", *CARGOS])
+        cargo = None if cargo_seleccionado_filtro == "Todos" else cargo_seleccionado_filtro
 
-        registros = self._controlador.buscar(anio, mes, dia, nombre, cargo)
-        if not registros:
-            st.info("No hay registros para esta búsqueda.")
+        registros_encontrados = self._controlador.buscar(anio, mes, dia, nombre, cargo)
+        if not registros_encontrados:
+            st.info("No se encontraron registros con esos filtros.")
             return
 
+        st.caption(f"Registros encontrados: {len(registros_encontrados)}")
+
+        # Arma una fila por cada registro, con la fecha y la hora en columnas separadas.
         st.dataframe(
             [
                 {
-                    "Nombre completo": registro.nombre_completo,
-                    "Cargo": registro.cargo,
-                    "Correo": registro.correo,
-                    "Fecha": registro.fecha_hora.split(" ")[0],
-                    "Hora": registro.fecha_hora.split(" ")[1],
+                    "Nombre completo": persona_registrada.nombre_completo,
+                    "Cargo": persona_registrada.cargo,
+                    "Correo": persona_registrada.correo,
+                    "Fecha": persona_registrada.fecha_hora.split(" ")[0],
+                    "Hora": persona_registrada.fecha_hora.split(" ")[1],
                 }
-                for registro in registros
+                for persona_registrada in registros_encontrados
             ],
             hide_index=True,
         )

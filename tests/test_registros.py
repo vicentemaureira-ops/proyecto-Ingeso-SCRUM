@@ -6,6 +6,7 @@ from src.backend.modelo import AsistenciaRepositorio, RegistroAsistencia
 
 @pytest.fixture
 def controlador(tmp_path):
+    """Crea una base temporal con registros de ejemplo, para no tocar la real."""
     repositorio = AsistenciaRepositorio(str(tmp_path / "prueba.db"))
     repositorio.guardar(RegistroAsistencia("Eva Mora", "Ayudante", "eva@u.cl", "2026-03-10 18:00:00"))
     repositorio.guardar(RegistroAsistencia("Luis Paz", "Académico", "luis@u.cl", "2026-03-10 09:00:00"))

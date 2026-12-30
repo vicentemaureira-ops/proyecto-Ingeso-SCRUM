@@ -10,6 +10,7 @@ APP = str(Path(__file__).parent.parent / "app.py")
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
+    """Abre la app en una carpeta temporal y entra a Ver registros, como lo haría una persona."""
     monkeypatch.chdir(tmp_path)
     repositorio = AsistenciaRepositorio()
     repositorio.guardar(RegistroAsistencia("Eva Mora", "Ayudante", "eva@u.cl", "2026-03-10 09:00:00"))
@@ -27,7 +28,7 @@ def test_muestra_el_anio(app):
 def test_avisa_si_no_hay_resultados(app):
     app.number_input[0].set_value(2024).run()
     assert not app.dataframe
-    assert any("No hay registros" in aviso.value for aviso in app.info)
+    assert any("No se encontraron registros" in aviso.value for aviso in app.info)
 
 
 def test_filtra_por_mes_y_dia(app):

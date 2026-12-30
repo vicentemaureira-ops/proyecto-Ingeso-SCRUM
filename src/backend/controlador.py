@@ -63,10 +63,17 @@ class PersonaController:
 
 
 class RegistroController:
+    """Esta clase del RegistroController se encarga de revisar los filtros de la búsqueda
+    antes de pedirla al repositorio.
+    """
+
     def __init__(self, repositorio):
         self._repositorio = repositorio
 
     def buscar(self, anio: int, mes: int | None = None, dia: int | None = None, nombre: str = "", cargo: str | None = None) -> list[RegistroAsistencia]:
-        if dia is not None and mes == None:
-            raise ValueError("Para buscar por día, elija también el mes.")
+        """Devuelve los registros que cumplen con los filtros."""
+        # Esta parte es la que rechaza la búsqueda de un día que no especifica el mes, como
+        # segunda protección de paso, porque la pantalla ya lo hace.
+        if dia is not None and mes is None:
+            raise ValueError("Debe seleccionar un mes para filtrar por día.")
         return self._repositorio.buscar(anio, mes, dia, nombre, cargo)
