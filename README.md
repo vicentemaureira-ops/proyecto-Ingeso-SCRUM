@@ -2,7 +2,7 @@
 El siguiente software se encarga de generar un sistema de registro de asistencia y prestamos de materiales para profesores y académicos
 mediante una credencial universitaria y un sensor de RDIF/NFC modelo PN532 programado con una ESP32.
 El sistema está compuesto por una pequeña base de datos donde se guardarán las ID's de las credenciales de las personas inscritas, otra
-pequeña base de datos con los materiales prestados y disponibles para prestar.
+pequeña base de datos con la fecha/hora de cada ingreso/salida y otra con los materiales prestados y disponibles para prestar.
 El sistema se visualizará mediante una simple interfaz creada en Streamlit. Se puede visualizar los registros de asistencia de las personas
 y qué y a quien se le prestó cada material.
 
@@ -18,11 +18,12 @@ Para instalar el software debe seguir las siguientes instrucciones:
     a. python -m venv venv
     b. venv\Scripts\activate     (para windows)
     c. pip install streamlit
+7. Ejecutar el siguiente comando para instalar todas las librerías y dependencias usadas en el software:
+    a. pip install -r requirements.txt
 7. Finalmente ejecutar el Software con el comando: streamlit run app.py
 
 
 ## Definition of Done
-
 Una historia está terminada cuando:
 
 - [ ] Cumple todos sus criterios de aceptación

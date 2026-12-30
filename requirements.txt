@@ -1,3 +1,4 @@
-streamlit
-pytest
-pyserial
+streamlit==1.68.0
+pytest==9.2.0
+pyserial==3.5
+python-dateutil==4.0.0

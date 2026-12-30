@@ -17,7 +17,7 @@ from src.frontend.vista import EstadoMenu, VistaPersonas, VistaPrincipal, VistaR
 
 @st.cache_resource
 def obtener_lector():
-    return LectorArduino("COM3")    #Verificar el puerto al que está conectado Arduino.
+    return LectorArduino("COM5")    #Verificar el puerto al que está conectado Arduino.
 
 def main() -> None:
     """Inicializa el estado de sesión y renderiza la vista principal."""
@@ -25,9 +25,9 @@ def main() -> None:
         st.session_state["estado_menu"] = EstadoMenu()
 
     #################################################################################
-    lector = LectorSimulado(None)  #Escribir un str para probar lectura de ID. Usar None para probar los 10 segundos de timeout.
+    #lector = LectorSimulado(None)  #Escribir un str para probar lectura de ID. Usar None para probar los 10 segundos de timeout.
     #Cuando se tenga el sensor físico listo se debe comentar la línea de arriba y descomentar la de abajo.
-    #lector = obtener_lector()
+    lector = obtener_lector()
     #################################################################################
 
     repo_personas = PersonaRepositorio()
